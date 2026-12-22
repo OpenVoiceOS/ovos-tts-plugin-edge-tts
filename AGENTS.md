@@ -8,7 +8,7 @@ pip install .            # from source
 # or
 pip install ovos-tts-plugin-edge-tts
 ```
-Runtime deps: `ovos-plugin-manager>=1.0.0,<3.0.0`, `edge-tts>=6.1.9`.
+Runtime deps: `ovos-plugin-manager>=2.1.0`, `edge-tts>=6.1.9`.
 
 ## Test
 No test suite exists. Manual smoke test:
