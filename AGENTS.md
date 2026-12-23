@@ -1,44 +1,49 @@
 # ovos-tts-plugin-edge-tts
 
-OpenVoiceOS streaming TTS plugin wrapping Microsoft Edge TTS (the `edge-tts` library, Azure neural voices over the public Edge endpoint, no API key).
+An OpenVoiceOS streaming TTS plugin. It wraps the `edge-tts` library, which uses the Microsoft Edge online voices with no API key.
 
-## Setup
+## Map
+
+| Path | Content |
+| :--- | :--- |
+| `ovos_tts_plugin_edge_tts/__init__.py` | the whole plugin: `VOICES`, `EdgeTTSPlugin(StreamingTTS)`, `EdgeTTSNoAudioError` |
+| `ovos_tts_plugin_edge_tts/version.py` | the version block, which the release workflows write |
+| `pyproject.toml` | dependencies and the `opm.tts` entry point `ovos-tts-plugin-edge-tts` |
+| `test/` | unit tests with a fake `edge_tts.Communicate` or a fake `stream_tts`, with no network |
+| `test/end2end/` | TTS to STT intelligibility test, which needs the network |
+| `Dockerfile`, `docker-compose.yml` | the plugin behind `ovos-tts-server` on port 9666 |
+| `docs/` | user documentation and `docs/check_examples.py`, which compares it with the source |
+
+## Setup and tests
+
 ```bash
-pip install .            # from source
-# or
-pip install ovos-tts-plugin-edge-tts
-```
-Runtime deps: `ovos-plugin-manager>=2.1.0`, `edge-tts>=6.1.9`.
-
-## Test
-No test suite exists. Manual smoke test:
-```bash
-python ovos_tts_plugin_edge_tts/__init__.py   # synthesizes "hello world" to test.wav
+uv venv
+uv pip install --python .venv/bin/python --prerelease=allow -e '.[test]'
+.venv/bin/pytest test --ignore=test/end2end   # build-tests.yml
+.venv/bin/pytest test/end2end/test_tts_intelligibility.py   # tts-intelligibility.yml
+ruff check .   # lint.yml, report only
+python3 docs/check_examples.py   # documentation against the source
 ```
 
-## Lint/Typecheck
-None configured.
+`build-tests.yml` runs the unit tests against the built wheel.
+`tts-intelligibility.yml` sets `TTS_MAX_WER` to `0.5`.
 
-## Layout
-- `ovos_tts_plugin_edge_tts/__init__.py` — the whole plugin: `EdgeTTSPlugin(StreamingTTS)` plus a large `VOICES` dict mapping BCP-47 lang tags to Edge voice IDs. `stream_tts()` is async and yields mp3 audio chunks via `edge_tts.Communicate(...).stream()`.
-- `ovos_tts_plugin_edge_tts/version.py` — semver block.
-- `setup.py` — packaging; entry point declared under group **`mycroft.plugin.tts`** as `ovos-tts-plugin-edge-tts = ovos_tts_plugin_edge_tts:EdgeTTSPlugin`.
+## Rules that the workflows and tests enforce
 
-Config keys: `voice` (default `en-US-AriaNeural`), `rate` (default `+0%`, e.g. `+50%` for 150% speed).
+- `opm-check.yml` loads the plugin entry points on each pull request.
+- `license_check.yml` excludes `edge-tts` from the license check. A new dependency must pass that check.
+- `pip_audit.yml`, `repo-health.yml` and `release-preview.yml` run on pull requests to `dev`.
 
-## Conventions (Org hard rules)
-- Branches: work on `dev`, release via `master`. NEVER `main`.
-- NEVER edit `version.py`; gh-automations bumps semver from conventional-commit prefixes (`feat:`, `fix:`, `feat!:`).
-- New repos private by default.
-- Commit identity: `JarbasAi <jarbasai@mailfence.com>`.
-- Reference `OpenVoiceOS/gh-automations` reusable workflows at `@dev`.
-- No Neon / `neon-*` references.
-- No meta-commentary (no history, no dates) in docs, commits, code comments.
-- CI is provided by OpenVoiceOS/gh-automations reusable workflows.
+The unit tests require this behaviour.
 
-## Gotchas
-- Entry point uses the legacy `mycroft.plugin.tts` group, not `opm.plugin.tts`.
-- Synthesis hits the live Edge endpoint over the network; no offline mode and no API key.
-- `available_languages` is derived from `VOICES.keys()`; multilingual voices (e.g. `en-US-EmmaMultilingualNeural`) work but are not listed in the dict.
-- `*.egg-info/` is committed despite being in `.gitignore`.
-- Release workflows pin `TigreGotico/gh-automations` at `@master`; org standard is `@dev`. The build_tests workflow still references `neongeckocom/.github`.
+- A refused request raises `EdgeTTSNoAudioError` and leaves no file (`test/test_no_audio.py`).
+- A request `lang` replaces a configured voice of another language (`test/test_voice_resolution.py`).
+- `get_tts` works inside a running event loop (`test/test_get_tts_loop_safe.py`).
+
+## Releases
+
+A merged pull request on `dev` publishes an alpha (`release_workflow.yml`). A push to `master` publishes a stable release (`publish_stable.yml`). Do not edit `version.py`.
+
+## Docs
+
+When you change `VOICES`, a configuration key, a method signature, the `Dockerfile` or `docker.yml`, run `python3 docs/check_examples.py`.
