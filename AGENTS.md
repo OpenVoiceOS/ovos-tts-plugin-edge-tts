@@ -42,7 +42,7 @@ The unit tests require this behaviour.
 
 ## Releases
 
-A merged pull request on `dev` publishes an alpha (`release_workflow.yml`). A push to `master` publishes a stable release (`publish_stable.yml`). Do not edit `version.py`.
+A merged pull request on `dev` publishes an alpha (`release_workflow.yml`). It publishes no alpha when it changes only documentation. It publishes no alpha when `allcontributors[bot]` or `pre-commit-ci[bot]` opened it. A Python file in `docs/` is not documentation for this rule. A push to `master` publishes a stable release (`publish_stable.yml`). Do not edit `version.py`.
 
 ## Docs
 
