@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.6a2](https://github.com/OpenVoiceOS/ovos-tts-plugin-edge-tts/tree/0.3.6a2) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-tts-plugin-edge-tts/compare/0.3.6a1...0.3.6a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#36](https://github.com/OpenVoiceOS/ovos-tts-plugin-edge-tts/pull/36) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.3.6a1](https://github.com/OpenVoiceOS/ovos-tts-plugin-edge-tts/tree/0.3.6a1) (2026-12-22)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-tts-plugin-edge-tts/compare/0.3.5a2...0.3.6a1)
