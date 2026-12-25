@@ -1,69 +1,81 @@
 # ovos-tts-plugin-edge-tts
+<!-- agent-hint
+covers: what the plugin does, how to install and configure it, and one Python example
+source: ovos_tts_plugin_edge_tts/__init__.py, pyproject.toml
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-A text-to-speech (TTS) plugin for [OpenVoiceOS](https://openvoiceos.org) that uses
-Microsoft's [Edge TTS](https://github.com/rany2/edge-tts) engine. It streams synthesized
-speech from Microsoft's cloud service, so it needs network access to work.
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) text-to-speech (TTS) plugin speaks with Microsoft Edge neural voices, through the [edge-tts](https://github.com/rany2/edge-tts) library. It sends each sentence to a Microsoft online service, so it needs network access. It needs no API key.
 
-## Installation
+## Install
+
+The stable release requires an `ovos-plugin-manager` older than 2.0, so install the prerelease.
 
 ```bash
-pip install ovos-tts-plugin-edge-tts
+uv pip install --prerelease=allow ovos-tts-plugin-edge-tts
 ```
+
+Run the command in the environment that runs OpenVoiceOS. Then restart OpenVoiceOS.
+
+`ovos-audio` also needs an audio player to load this plugin. Install `ffplay`, `paplay` or `aplay`, or set the [`play_args` key](docs/python.md#keys-of-the-plugin-base-class).
 
 ## Configuration
 
-Add the plugin to your user config file (`~/.config/mycroft/mycroft.conf`):
+Add this to `~/.config/mycroft/mycroft.conf`.
 
-```javascript
-"tts": {
+```json
+{
+  "tts": {
     "module": "ovos-tts-plugin-edge-tts",
     "ovos-tts-plugin-edge-tts": {
-        "voice": "en-US-AriaNeural",
-        // =100% speed; use "+50%" for 150%, or "+100%" for 200% speech rate etc for adjusting speed
-        "rate": "+0%"
+      "rate": "+0%"
     }
+  }
 }
 ```
 
-See the [list of voices available in Edge TTS](https://gist.github.com/BettyJJ/17cbaa1de96235a7f5773b8690a20462).
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `voice` | `en-US-AriaNeural` | The Edge voice. The language of the request can replace it. |
+| `rate` | `+0%` | The speech rate as a signed percentage. `+50%` is faster and `-20%` is slower. |
 
-Many of the newer multilingual voices (from March 2024) also work with this plugin. For
-example: `"voice": "en-US-EmmaMultilingualNeural"`.
+OpenVoiceOS sends a language with each sentence. When the plugin has voices for that language and `voice` is not one of them, the first of those voices speaks. This also applies to a voice that the plugin does not list, such as `en-US-EmmaMultilingualNeural`. [Voices](docs/voices.md) gives the rules.
 
-## Docker (ovos-tts-server)
+When the service sends no audio, the plugin raises `EdgeTTSNoAudioError`. When synthesis raises an error, `ovos-audio` speaks with the engine in `tts.fallback_module`, if you set one.
 
-A container image runs the plugin as an
-[`ovos-tts-server`](https://github.com/OpenVoiceOS/ovos-tts-server) (ElevenLabs-compatible
-API). CI builds and pushes the image to GHCR on every push to `dev` or `master`.
+## Example
 
-```bash
-docker run -p 9666:9666 ghcr.io/openvoiceos/ovos-tts-plugin-edge-tts:latest
-curl "http://localhost:9666/synthesize/hello%20world?lang=en-US" --output hello.wav
+This code needs network access.
+
+```python
+from ovos_tts_plugin_edge_tts import EdgeTTSPlugin
+
+tts = EdgeTTSPlugin(config={"voice": "en-GB-SoniaNeural"})
+path, phonemes = tts.get_tts("hello world", "hello.mp3")
+print(path, phonemes)
 ```
 
-The served voice is baked in through the `EDGE_VOICE` build argument (default
-`en-US-AriaNeural`). Rebuild the image to change it, for example:
-
-```bash
-docker build --build-arg EDGE_VOICE=ar-SA-HamedNeural -t edge-tts .
+```text
+hello.mp3 None
 ```
 
-See the bundled `docker-compose.yml` for a full example. Because Edge TTS streams audio
-from Microsoft's cloud, the container needs network access.
+The file holds MP3 audio. The plugin returns no phonemes.
 
-When the Edge service refuses a request (an empty string, a whitespace-only
-string, or text like `"..."` that a client filter rejects), the plugin raises
-`EdgeTTSNoAudioError` — the single error class a caller sees, whether the
-underlying `edge-tts` release ends the stream quietly or raises its own
-`NoAudioReceived` exception.
+## Documentation
 
-## Related projects
+| Page | What you get there |
+| :--- | :--- |
+| [Voices](docs/voices.md) | how the plugin selects a voice, and the voices by language |
+| [Python use](docs/python.md) | the methods, streaming and errors |
+| [HTTP server container](docs/server.md) | the container image that serves the plugin over HTTP |
+| [Technical manual: TTS plugins](https://openvoiceos.github.io/beta-technical-manual/tts-plugins/) | how TTS works in OpenVoiceOS and how to change the voice |
 
-- [OpenVoiceOS/ovos-tts-server](https://github.com/OpenVoiceOS/ovos-tts-server) — serves
-  this plugin (and other OVOS TTS plugins) over an ElevenLabs-compatible HTTP API.
-- [rany2/edge-tts](https://github.com/rany2/edge-tts) — the underlying Edge TTS client
-  library this plugin wraps.
+## Credits
+
+The [edge-tts](https://github.com/rany2/edge-tts) project by rany2 supplies the client for the Microsoft service.
 
 ## License
 
-Apache-2.0. See [LICENSE.txt](LICENSE.txt).
+The plugin has the [Apache License 2.0](LICENSE.txt). The `edge-tts` library has its own license.
